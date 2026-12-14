@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldwork · Weekly planner</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 20px; background: #f5f3ed; font: 16px system-ui; color: #203b43 }
+button { padding: 10px; border: 1px solid #24615b; border-radius: 8px; background: white }
+button[aria-pressed=true] { background: #24615b; color: white }
+main { margin-top: 18px; display: flex; gap: 12px }
+aside { flex: 0 0 92px; padding: 12px; background: #e2e7df }
+section { flex: 1; min-width: 0 }
+#week { background: white; padding: 12px; border-radius: 10px }
+ol { display: flex; overflow-x: auto; gap: 8px; padding: 0; list-style: none }
+li { flex: 0 0 140px; padding: 16px; background: #ffe4bd }
+</style>
+<h1>Fieldwork</h1>
+<button id="teams" aria-pressed="false">Teams</button>
+<button id="next" aria-pressed="false">Next week</button>
+<button id="today">Today</button>
+<main>
+  <aside hidden>Studio<br>Design<br>Product</aside>
+  <section>
+    <div id="week">
+      <strong></strong>
+      <ol><li>Mon · Review</li><li>Tue · Planning</li><li>Wed · Sketch</li></ol>
+    </div>
+  </section>
+</main>
+<script>
+const get = selector => document.querySelector(selector)
+const direct = location.hash === '#upcoming'
+const fixed = new URLSearchParams(location.search).has('fixed')
+function measure() {
+  get('#week').style.width = get('section').clientWidth + 'px'
+}
+function teams(open) {
+  get('aside').hidden = !open
+  get('#teams').setAttribute('aria-pressed', String(open))
+  // The cached schedule width becomes stale when the navigation opens.
+  if (fixed) measure()
+}
+function upcoming(active) {
+  get('#next').setAttribute('aria-pressed', String(active))
+  get('strong').textContent = active ? 'Next week' : 'This week'
+}
+teams(direct)
+upcoming(direct)
+measure()
+get('#teams').onclick = () => teams(get('aside').hidden)
+get('#next').onclick = () => upcoming(true)
+get('#today').onclick = () => upcoming(false)
+</script>
+</html>
