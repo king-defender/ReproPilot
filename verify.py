@@ -20,7 +20,7 @@ from shutil import copyfile
 
 with TemporaryDirectory() as folder:
     root = Path(folder)
-    for name in ('planner.json', 'planner.html', 'repro.py', 'render_report.py'):
+    for name in ('planner.json', 'planner.html', 'record.py', 'repro.py', 'render_report.py'):
         copyfile(name, root / name)
 
     def replay(*args, expected=0):
@@ -28,7 +28,9 @@ with TemporaryDirectory() as folder:
         if result.returncode != expected:
             raise RuntimeError((args, result.returncode, expected))
 
-    replay('planner.json')
+    subprocess.run([sys.executable, 'record.py', 'planner.json', '--demo'], cwd=root, check=True)
+    assert json.loads((root / 'report/demo.json').read_text()) == json.loads((root / 'planner.json').read_text())
+    replay('report/demo.json')
     result = json.loads((root / 'report/result.json').read_text())
     assert result['reduced'] == ['#teams', '#next']
     assert result['broken']['overflow'] == 84
