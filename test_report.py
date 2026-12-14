@@ -32,3 +32,21 @@ class ReportTests(unittest.TestCase):
             render(self.data, dict(self.case, actions=[]))
         with self.assertRaises(ValueError):
             render(dict(self.data, original=[]), self.case)
+
+    def test_pressed_mismatch_and_escaping(self):
+        self.case['pressed'] = [['<button>', 'true']]
+        for key in ('direct', 'broken', 'repaired'):
+            self.data[key]['pressed'] = self.case['pressed']
+        self.assertIn('&lt;button&gt; = true', render(self.data, self.case))
+        self.data['broken']['pressed'] = []
+        with self.assertRaises(ValueError):
+            render(self.data, self.case)
+
+    def test_same_text_different_toggle(self):
+        from repro import comparable
+        row = dict(self.data['direct'], pressed=[['teams', 'false']])
+        self.assertTrue(comparable(row, self.case))
+        self.case['pressed'] = [['teams', 'true']]
+        self.assertFalse(comparable(row, self.case))
+        self.assertFalse(comparable(None, self.case))
+        self.assertTrue(comparable(dict(row, pressed=self.case['pressed']), self.case))
