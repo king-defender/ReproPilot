@@ -1,0 +1,8 @@
+{
+  "page": "planner.html",
+  "direct": "#upcoming",
+  "repair": "?fixed",
+  "width": 390,
+  "target": "#week",
+  "actions": ["#today", "#teams", "#next", "#today", "#next"]
+}
