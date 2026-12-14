@@ -46,8 +46,31 @@ with TemporaryDirectory() as folder:
     case['actions'] = ['#teams']
     (root / 'control.json').write_text(json.dumps(case))
     replay('control.json', '--check', expected=2)
-    # Selecting next week without opening Teams fits the viewport.
+    # Same text and zero overflow must not mask the missing sidebar.
+    assert case['pressed'] == [['next', 'true'], ['teams', 'true']]
     case['actions'] = ['#next']
     (root / 'control.json').write_text(json.dumps(case))
-    replay('control.json', '--check')
+    replay('control.json', '--check', expected=2)
+    # Explicitly demonstrate the weaker legacy comparison.
+    del case['pressed']
+    (root / 'legacy.json').write_text(json.dumps(case))
+    replay('legacy.json', '--check')
     print('PASS: planner reduction, repeat replay, wrong week and fitting controls')
+
+# Check that the shop evidence remains usable on small screens and desktop.
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.getenv('CHROME_BIN'))
+    for width in (320, 390, 1280):
+        page = browser.new_page(viewport={'width': width, 'height': 800})
+        page.goto(Path('report/index.html').resolve().as_uri())
+        page.locator('summary').click()
+        assert page.locator('details').evaluate('el => el.open')
+        assert page.locator('img').count() == 3
+        assert page.locator('img').evaluate_all('images => images.every(i => i.naturalWidth > 0)')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        page.close()
+    browser.close()
+print('PASS: report images and expanded layout at 320, 390 and 1280 CSS pixels')

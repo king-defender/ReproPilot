@@ -3,6 +3,13 @@ import json, os, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
+def comparable(row, expected):
+    """Legacy exports only declared target text and viewport width."""
+    return bool(row and row['content'] == expected['expected']
+                and row['width'] == expected['width']
+                and ('pressed' not in expected or row.get('pressed') == expected['pressed']))
+
+
 def run(browser, case, steps, repaired=False, direct=False, capture=None):
     page=browser.new_page(viewport={'width':case['width'],'height':720},service_workers='block')
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
@@ -16,6 +23,8 @@ def run(browser, case, steps, repaired=False, direct=False, capture=None):
             return None
         result=el.evaluate("""node=>({
           content:node.innerText, width:innerWidth,
+          pressed:Array.from(document.querySelectorAll('[id][aria-pressed]'),
+            el => [el.id, el.getAttribute('aria-pressed')]).sort(),
           overflow:Math.max(0,Math.min(document.documentElement.scrollWidth-innerWidth,
             Math.ceil(node.getBoundingClientRect().right-innerWidth)))
         })""")
@@ -34,16 +43,17 @@ def main():
         steps=case['actions'][:]
         if '--check' in sys.argv:
             result=run(browser,case,steps,'--fixed' in sys.argv)
-            if not result or result['content']!=case['expected'] or result['width']!=case['width']:
+            if not comparable(result, case):
                 sys.exit(2)
             sys.exit(10 if result['overflow'] else 0)
         output=Path('report')
         output.mkdir(exist_ok=True)
         baseline=run(browser,case,[],direct=True,capture='report/direct.png')
-        if not baseline or baseline['overflow']:
+        if not baseline or baseline['overflow'] or baseline['width'] != case['width']:
             sys.exit('Direct control invalid')
+        regression = dict(case, expected=baseline['content'], pressed=baseline['pressed'])
         def matches(r):
-            return r and r['content']==baseline['content'] and r['width']==baseline['width'] and r['overflow']>0
+            return comparable(r, regression) and r['overflow'] > 0
         if not matches(run(browser,case,steps)):
             sys.exit('No comparable overflow reproduced')
         attempts=0
@@ -62,7 +72,7 @@ def main():
             sys.exit('Verification inconclusive')
         result=dict(original=case['actions'],reduced=steps,trials=attempts,direct=baseline,broken=failed,repaired=fixed)
         (output/'result.json').write_text(json.dumps(result,indent=2))
-        (output/'regression.json').write_text(json.dumps(dict(case,actions=steps,expected=baseline['content']),indent=2))
+        (output/'regression.json').write_text(json.dumps(dict(regression, actions=steps),indent=2))
         print(result)
         browser.close()
 
