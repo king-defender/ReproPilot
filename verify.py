@@ -9,3 +9,6 @@ assert data['reduced']==['#offers'] and data['broken']['overflow']==125
 for fixed in (False,True):
     check(['report/regression.json','--check']+(['--fixed'] if fixed else []),0 if fixed else 10)
 print('PASS: regression failed before repair and passed after repair')
+
+subprocess.run([sys.executable, 'render_report.py'], check=True)
+subprocess.run([sys.executable, '-m', 'unittest', 'test_report'], check=True)
