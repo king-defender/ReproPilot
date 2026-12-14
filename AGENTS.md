@@ -1,0 +1,1 @@
+Keep fixtures synthetic and offline. Compare identical final width and component state. Record actual measurements. Never claim a width outside the tested set. Test both a broken and repaired control. Run python test.py with Playwright and Chromium before release.

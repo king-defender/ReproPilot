@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><title>Juniper store</title>
+<style>body{margin:0;background:#f3f2ec;color:#143d32;font:16px system-ui}main{padding:20px}button{padding:12px;background:#fff;border:1px solid #bbb;border-radius:20px}#rail{display:flex;overflow:auto;gap:12px}article{flex:0 0 200px;padding:24px;background:#d6eadc;border-radius:14px}article+article{background:#ffdfac}h1{letter-spacing:-2px}</style>
+<main><h1>Juniper Goods</h1>
+<button id=theme>Contrast</button> <button id=home>Overview</button> <button id=offers>Offers</button>
+<p id=status>Overview</p><section id=panel hidden><div id=rail><article>Fern • ₹399</article><article>Sage • ₹249</article></div></section></main>
+<script>
+const panel=document.querySelector('#panel'),rail=document.querySelector('#rail')
+function size(){rail.style.width=(panel.clientWidth||480)+'px'}
+document.querySelector('#theme').onclick=()=>document.body.style.background='#fff'
+document.querySelector('#home').onclick=()=>{panel.hidden=true;document.querySelector('#status').textContent='Overview'}
+function show(){panel.hidden=false;document.querySelector('#status').textContent='Offers';if(location.search.includes('fixed'))size()}
+document.querySelector('#offers').onclick=show
+if(location.hash==='#offers')show()
+size()
+</script>
