@@ -1,28 +1,52 @@
-# ReproPilot • local preview 0.2
-Find the clicks that make a carousel wider than the screen. Open index.html for the original interactive experiment. The new reducer runs separately from the command line.
+# ReproPilot · Offline layout regression preview
 
-From the repository root with Python 3.12 installed, run
+Compare direct entry with a sequence of clicks. ReproPilot removes one click at a time while preserving a right-edge overflow, then checks the supplied repair in a fresh browser context.
+
+| Fixture | Viewport | Expected reduced path | Expected overflow before / after repair |
+| --- | --- | --- | --- |
+| Shop | 375 px | Offers | 125 / 0 px |
+| Planner | 390 px | Teams → Next week | 84 / 0 px |
+
+## Setup and replay
+
+Use Python 3.12 in a fresh virtual environment. From this folder run the commands below. Installation needs internet. The supplied cases use local files. Run trusted fixtures only.
 
     python -m pip install -r requirements.txt
     python -m playwright install chromium
     python test.py
     python verify.py
 
-The last command replays six clicks in fresh browser contexts, removes one action at a time until no individual deletion preserves the target overflow, then verifies the bundled repair. Inspect report/result.json and the three screenshots. Rerun the reduced test independently with
+The first script sweeps the dashboard. The second tests the shop and planner. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
 
+    python repro.py planner.json
+    python render_report.py
     python repro.py report/regression.json --check
     python repro.py report/regression.json --check --fixed
 
-Expected exit codes are 10 for overflow, 0 for a fitting target and 2 for an incomparable state. Other errors are execution failures. For your own trusted offline fixture, copy case.json and run python repro.py yourcase.json from the project root. Use a relative HTML path, direct hash, repair query, width, visible target selector and ordered CSS click selectors. Output overwrites report. Only use synthetic data. This is a local test tool, not a sandbox.
+Open report/index.html after successful generation. The planner should retain Teams then Next week. Expected exits are 10 for overflow and 0 after repair. Exit 2 signals an invalid comparison. Other errors require investigation. If generation fails, back up any recordings and move the report folder aside before retrying to prevent mixing old measurements and new screenshots.
 
-Limitations include click-only input, a manually supplied repair and no global shortest-path guarantee. Equal text and width approximate matching states. The tool detects page overflow intersecting the target's right edge. It cannot prove the target caused the overflow. 
+For the shop substitute case.json for planner.json. Neither fixture demonstrates a production defect.
 
+## Record a journey
+From the project folder run `python record.py planner.json`. In the browser click Today, Teams, Next week, Today, Next week. Choose Finish recording. Then run these commands.
 
-# PathPair • feasibility build
-Open index.html in a browser. This experiment compares direct and tab-switch paths in a synthetic sales dashboard. It only runs the bundled fixture. No installation or network needed for the demo.
+    python repro.py report/recorded.json
+    python render_report.py
 
-## Hypothesis
-A carousel measured before its hidden tab becomes visible may retain stale geometry. A useful regression report should record both paths, a failing width, and proof that remeasurement restores parity. This is a proposed debugging aid for developers maintaining responsive tabs and sliders.
+Only trusted clicks on buttons with unique IDs are collected. No pointer coordinates, typed text, timing, page navigation or video is recorded. Use the bundled fixtures only. The template supplies viewport, target and controls. The recorder refuses to overwrite a previous recording. Move report/recorded.json before recording again.
 
-## Acceptance
-Compare 320–480 CSS pixels inclusively in Chromium. No overflow on direct entry. Detect overflow after switching to Offers. Repeat with a fresh measurement on activation. Preserve internal scrolling. Export the observed data. Test with python -m pip install playwright then python -m playwright install chromium and python test.py.
+For an automated exercise run `python record.py planner.json --demo`. This saves report/demo.json using Playwright-driven clicks. It is not a human recording. verify.py runs the automated exercise in a temporary folder.
+
+## What counts as the same state?
+
+New exports compare viewport width, target text and the aria-pressed values of elements with IDs. In the planner, Next week alone fits but leaves Teams closed. A fresh regression rejects that path with exit 2. Older exports compare only width and text. Regenerate them to include button states.
+
+Unrelated toggles may prevent a match. Other state changes can go undetected. The check measures document overflow intersecting the target's right edge. It cannot establish causality or guarantee the shortest path. The supplied repair is fixture-specific.
+
+## Additional fixtures
+
+Copy case.json and set the local HTML path, direct hash, repair query, width, visible target selector and ordered CSS click selectors. Run `python repro.py yourcase.json` from the project root. Use only trusted synthetic pages. The runner provides no isolation from local files.
+
+## Original dashboard
+
+Open index.html directly to explore the separate 320–480 px dashboard sweep. The interactive page works offline without Python. The automated sweep checks both paths at 161 widths before and after remeasurement.

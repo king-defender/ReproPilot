@@ -1,1 +1,10 @@
-report/\n*.bundle\n__pycache__/\n.venv/\n.env\n
+report/
+*.bundle
+__pycache__/
+.venv/
+
+/evidence/
+/RUN.md
+*.zip
+config.bat
+node_modules
