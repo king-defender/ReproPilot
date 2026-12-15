@@ -50,3 +50,56 @@ class ReportTests(unittest.TestCase):
         self.assertFalse(comparable(row, self.case))
         self.assertFalse(comparable(None, self.case))
         self.assertTrue(comparable(dict(row, pressed=self.case['pressed']), self.case))
+
+    def test_publish_rollback_and_integrity(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from render_report import exclusive, publish, refresh
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'recorded.json').write_text('keep')
+
+            def prepare(label):
+                stage = root / label
+                stage.mkdir()
+                for name in ('direct.png', 'broken.png', 'fixed.png'):
+                    (stage / name).write_bytes(label.encode())
+                (stage / 'result.json').write_text(json.dumps(self.data))
+                (stage / 'regression.json').write_text(json.dumps(self.case))
+                return stage
+
+            def snapshot():
+                return {f.name: f.read_bytes() for f in root.iterdir() if f.is_file()}
+
+            publish(prepare('first'), root)
+            before = snapshot()
+            self.assertEqual(before['recorded.json'], b'keep')
+            refresh(root)
+            self.assertEqual(snapshot(), before)
+            with exclusive(root), self.assertRaises(SystemExit):
+                refresh(root)
+
+            stage = prepare('second')
+            replace = Path.replace
+
+            def interrupt(path, target):
+                if path == stage / 'broken.png':
+                    raise KeyboardInterrupt()
+                return replace(path, target)
+
+            with patch.object(Path, 'replace', interrupt), self.assertRaises(KeyboardInterrupt):
+                publish(stage, root)
+            self.assertEqual(snapshot(), before)
+            self.assertFalse((root / '.previous').exists())
+            publish(prepare('third'), root)
+            self.assertEqual((root / 'direct.png').read_bytes(), b'third')
+            self.assertEqual((root / 'recorded.json').read_text(), 'keep')
+            (root / 'direct.png').write_bytes(b'changed')
+            with self.assertRaisesRegex(SystemExit, 'changed'):
+                refresh(root)
+            (root / 'manifest.json').unlink()
+            with self.assertRaisesRegex(SystemExit, 'Missing manifest'):
+                refresh(root)
