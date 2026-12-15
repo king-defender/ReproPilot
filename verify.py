@@ -31,6 +31,19 @@ with TemporaryDirectory() as folder:
     subprocess.run([sys.executable, 'record.py', 'planner.json', '--demo'], cwd=root, check=True)
     assert json.loads((root / 'report/demo.json').read_text()) == json.loads((root / 'planner.json').read_text())
     replay('report/demo.json')
+    def snapshot():
+        return {p.name: p.read_bytes() for p in (root / 'report').iterdir() if p.is_file()}
+
+    before = snapshot()
+    assert {'manifest.json', 'index.html', 'demo.json'} <= before.keys()
+    invalid = json.loads((root / 'planner.json').read_text())
+    invalid['actions'] = ['#next']
+    (root / 'invalid.json').write_text(json.dumps(invalid))
+    rejected = subprocess.run([sys.executable, 'repro.py', 'invalid.json'],
+                              cwd=root, capture_output=True, text=True)
+    assert rejected.returncode == 1 and 'No comparable overflow' in rejected.stderr
+    assert snapshot() == before
+    print('PASS: rejected journey preserved previous report and recording')
     result = json.loads((root / 'report/result.json').read_text())
     assert result['reduced'] == ['#teams', '#next']
     assert result['broken']['overflow'] == 84

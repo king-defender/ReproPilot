@@ -2,8 +2,9 @@ report/
 *.bundle
 __pycache__/
 .venv/
-.env
 
 /evidence/
 /RUN.md
 *.zip
+config.bat
+node_modules

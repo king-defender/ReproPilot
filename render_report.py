@@ -1,5 +1,9 @@
 """Run python render_report.py after a successful python repro.py."""
 import json
+import shutil
+from contextlib import contextmanager
+from hashlib import sha256
+from tempfile import TemporaryDirectory
 from html import escape
 from pathlib import Path
 
@@ -65,12 +69,77 @@ Append <code>--fixed</code> for exit 0. Exit 2 indicates an invalid comparison.<
 These screenshots document one run at one width.</p></main></html>"""
 
 
-if __name__ == '__main__':
-    folder = Path('report')
-    for name in ('direct.png', 'broken.png', 'fixed.png'):
-        if not (folder / name).is_file():
-            raise FileNotFoundError(name)
-    html = render(*(json.loads((folder / name).read_text(encoding='utf-8'))
+FILES = ('direct.png', 'broken.png', 'fixed.png', 'result.json', 'regression.json')
+
+
+def fingerprint(folder):
+    return {name: sha256((folder / name).read_bytes()).hexdigest() for name in FILES}
+
+
+@contextmanager
+def exclusive(folder):
+    lock = folder / '.publishing'
+    try:
+        lock.mkdir()
+    except FileExistsError:
+        raise SystemExit('Report busy or interrupted. See README for recovery.')
+    try:
+        yield
+    finally:
+        lock.rmdir()
+
+
+def build(folder):
+    return render(*(json.loads((folder / name).read_text(encoding='utf-8'))
                     for name in ('result.json', 'regression.json')))
-    (folder / 'index.html').write_text(html, encoding='utf-8')
+
+
+def publish(stage, folder):
+    """Only replace generated files. Leave recordings and unrelated files alone."""
+    html = build(stage)
+    (stage / 'manifest.json').write_text(json.dumps(fingerprint(stage), indent=2))
+    (stage / 'index.html').write_text(html, encoding='utf-8')
+    names = ('index.html', 'manifest.json', *FILES)
+    with exclusive(folder):
+        backup = folder / '.previous'
+        backup.mkdir()
+        installed = []
+        try:
+            # Remove the entry point first and install it last.
+            for name in names:
+                target = folder / name
+                if target.exists():
+                    if not target.is_file():
+                        raise IsADirectoryError(target)
+                    target.replace(backup / name)
+            for name in reversed(names):
+                (stage / name).replace(folder / name)
+                installed.append(name)
+        except BaseException:
+            for name in reversed(installed):
+                (folder / name).unlink(missing_ok=True)
+            for name in reversed(names):
+                if (backup / name).exists():
+                    (backup / name).replace(folder / name)
+            backup.rmdir()
+            raise
+        shutil.rmtree(backup)
+
+
+def refresh(folder):
+    with exclusive(folder):
+        manifest = folder / 'manifest.json'
+        if not manifest.exists():
+            raise SystemExit('Missing manifest. Run repro.py to regenerate this report.')
+        if fingerprint(folder) != json.loads(manifest.read_text()):
+            raise SystemExit('Report files changed. Run repro.py again.')
+        html = build(folder)
+        with TemporaryDirectory(dir=folder) as temp:
+            new = Path(temp) / 'index.html'
+            new.write_text(html, encoding='utf-8')
+            new.replace(folder / 'index.html')
+
+
+if __name__ == '__main__':
+    refresh(Path('report'))
     print('Open report/index.html')

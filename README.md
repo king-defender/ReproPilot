@@ -23,7 +23,7 @@ The first script sweeps the dashboard. The second tests the shop and planner. To
     python repro.py report/regression.json --check
     python repro.py report/regression.json --check --fixed
 
-Open report/index.html after successful generation. The planner should retain Teams then Next week. Expected exits are 10 for overflow and 0 after repair. Exit 2 signals an invalid comparison. Other errors require investigation. If generation fails, back up any recordings and move the report folder aside before retrying to prevent mixing old measurements and new screenshots.
+Open report/index.html after successful generation. The planner should retain Teams then Next week. Expected exits are 10 for overflow and 0 after repair. Exit 2 signals an invalid comparison. Other errors require investigation. If a comparison fails, the previous successful report remains in place. Check the command outcome before using it.
 
 For the shop substitute case.json for planner.json. Neither fixture demonstrates a production defect.
 
@@ -50,3 +50,11 @@ Copy case.json and set the local HTML path, direct hash, repair query, width, vi
 ## Original dashboard
 
 Open index.html directly to explore the separate 320–480 px dashboard sweep. The interactive page works offline without Python. The automated sweep checks both paths at 161 widths before and after remeasurement.
+
+## Report integrity and recovery
+
+A successful reduction creates report/index.html automatically. The optional render_report.py command checks screenshots and JSON against the SHA-256 manifest before rebuilding the page. A legacy report without a manifest must be regenerated. Hashes detect accidental changes, but do not authenticate the author.
+
+Each run stages files separately. The publisher locks the folder during replacement, saves the previous generated files and installs the HTML last. Recordings remain separate. Close any open report and reload after a run. Avoid simultaneous runs in one folder.
+
+A process kill or power loss can leave .publishing or .previous in report/. Once all runs have stopped, rename the entire report folder as a backup, then rerun from the original case or the saved recording in the backup. Keep that backup until you have verified the new result.
