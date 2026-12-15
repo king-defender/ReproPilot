@@ -58,3 +58,14 @@ A successful reduction creates report/index.html automatically. The optional ren
 Each run stages files separately. The publisher locks the folder during replacement, saves the previous generated files and installs the HTML last. Recordings remain separate. Close any open report and reload after a run. Avoid simultaneous runs in one folder.
 
 A process kill or power loss can leave .publishing or .previous in report/. Once all runs have stopped, rename the entire report folder as a backup, then rerun from the original case or the saved recording in the backup. Keep that backup until you have verified the new result.
+
+## Import a Chrome Recorder click sequence
+
+Open the bundled planner.html from disk with no query or hash. Set a desktop viewport of 390 × 720 CSS pixels with touch disabled. In Chrome DevTools Recorder, capture Today → Teams → Next week → Today → Next week. Export as JSON outside the repository. From the project folder run the following commands, substituting your export path.
+
+    python import_flow.py planner.json ../flow.json
+    python repro.py report/imported.json
+
+For shop.html use case.json and width 375. The importer accepts optional desktop viewport setup, one local fixture navigation and 1–50 primary button clicks with a unique supported CSS ID per step. It rejects unsupported actions, selector chains, frames and conflicting IDs. Move report/imported.json before another import.
+
+This extracts ordered button IDs only. Playback uses the bundled page, template width and 720 px height. It ignores timing, offsets, alternative non-ID selectors and page titles. It never visits a recorded URL. Use only synthetic recordings. The tests use constructed JSON and compare replay with automated browser clicks. A human DevTools export still needs validation.
