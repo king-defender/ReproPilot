@@ -9,6 +9,7 @@ def comparable(row, expected):
     """Legacy exports only declared target text and viewport width."""
     return bool(row and row['content'] == expected['expected']
                 and row['width'] == expected['width']
+                and ('selected' not in expected or row.get('selected') == expected['selected'])
                 and ('pressed' not in expected or row.get('pressed') == expected['pressed']))
 
 
@@ -33,6 +34,8 @@ def run(browser, case, steps, repaired=False, direct=False, capture=None):
                 const box = node.getBoundingClientRect();
                 const key = JSON.stringify([box.x, box.y, box.width, box.height,
                     document.documentElement.scrollWidth, node.innerText,
+                    [...document.querySelectorAll('[id][aria-selected]')].map(
+                        el => [el.id, el.getAttribute('aria-selected')]),
                     [...document.querySelectorAll('[id][aria-pressed]')].map(
                         el => [el.id, el.getAttribute('aria-pressed')])]);
                 const now = performance.now();
@@ -44,6 +47,8 @@ def run(browser, case, steps, repaired=False, direct=False, capture=None):
             return None
         result=el.evaluate("""node=>({
           content:node.innerText, width:innerWidth,
+          selected:Array.from(document.querySelectorAll('[id][aria-selected]'),
+            el => [el.id, el.getAttribute('aria-selected')]).sort(),
           pressed:Array.from(document.querySelectorAll('[id][aria-pressed]'),
             el => [el.id, el.getAttribute('aria-pressed')]).sort(),
           overflow:Math.max(0,Math.min(document.documentElement.scrollWidth-innerWidth,
@@ -81,7 +86,7 @@ def reduce_case(browser, case, steps, output):
     baseline=run(browser,case,[],direct=True,capture=output/'direct.png')
     if not baseline or baseline['overflow'] or baseline['width'] != case['width']:
         sys.exit('Direct control invalid')
-    regression = dict(case, expected=baseline['content'], pressed=baseline['pressed'])
+    regression = dict(case, expected=baseline['content'], pressed=baseline['pressed'], selected=baseline['selected'])
     def matches(r):
         return comparable(r, regression) and r['overflow'] > 0
     if not matches(run(browser,case,steps)):
