@@ -16,7 +16,7 @@ Use Python 3.12 in a fresh virtual environment. From this folder run the command
     python test.py
     python verify.py
 
-The first script sweeps the dashboard. The second tests the shop and planner. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
+The first script sweeps the dashboard. The second tests the shop, planner and delivery fixtures. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
 
     python repro.py planner.json
     python render_report.py
@@ -80,3 +80,9 @@ while the target and its ancestors are clear of aria-busy="true".
 Fixtures must mark pending updates promptly. Later changes can escape this
 window. The check is for the final state only. Run `python verify.py` to
 exercise a continuously resizing control that fits but must return exit 2.
+
+### Record a delayed quote
+
+Run `python record.py delivery.json`. Click Standard → Express → Standard → Express and finish recording. Run `python repro.py report/recorded.json`. For Chrome Recorder use delivery.html at 360 × 720 with desktop input, then run `python import_flow.py delivery.json ../flow.json` and `python repro.py report/imported.json`.
+
+Both paths preserve click order. Replay waits for the final quote and discards the original click timing. The automated comparison uses synthetic JSON. The busy control keeps the correct price and fitting layout while leaving aria-busy true. Its regression should exit 2.

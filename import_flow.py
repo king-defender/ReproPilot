@@ -69,7 +69,7 @@ def convert(flow, template):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('fixture', choices=['planner.json', 'case.json'])
+    parser.add_argument('fixture', choices=['planner.json', 'case.json', 'delivery.json'])
     parser.add_argument('recording', type=Path)
     args = parser.parse_args()
     try:

@@ -22,7 +22,7 @@ class ImportTests(unittest.TestCase):
         self.case = json.loads(Path('planner.json').read_text())
 
     def test_fixture_parity(self):
-        for name in ['case.json', 'planner.json']:
+        for name in ['case.json', 'planner.json', 'delivery.json']:
             case = json.loads(Path(name).read_text())
             self.assertEqual(convert(example(case), case), case)
 

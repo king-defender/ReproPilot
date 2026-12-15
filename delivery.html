@@ -26,8 +26,9 @@ function select(mode, direct = false) {
   quote.textContent = 'Checking delivery…';
   pending = setTimeout(() => {
     quote.textContent = mode === 'express' ? 'Tomorrow · $8' : 'Friday · Free';
-    if (!direct && mode === 'express' && location.search !== '?fixed')
+    if (!direct && mode === 'express' && !['?fixed', '?busy'].includes(location.search))
       quote.className = 'wide';
+    if (location.search === '?busy') return;
     quote.setAttribute('aria-busy', 'false');
     if (location.search === '?unstable') {
       let flip = false;
