@@ -11,7 +11,7 @@ for fixed in (False,True):
 print('PASS: regression failed before repair and passed after repair')
 
 subprocess.run([sys.executable, 'render_report.py'], check=True)
-subprocess.run([sys.executable, '-m', 'unittest', 'test_report'], check=True)
+subprocess.run([sys.executable, '-m', 'unittest', 'test_report', 'test_import'], check=True)
 
 # Keep the default shop report intact. Exercise the second case in isolation.
 from pathlib import Path
@@ -20,7 +20,7 @@ from shutil import copyfile
 
 with TemporaryDirectory() as folder:
     root = Path(folder)
-    for name in ('planner.json', 'planner.html', 'record.py', 'repro.py', 'render_report.py'):
+    for name in ('import_flow.py', 'planner.json', 'planner.html', 'record.py', 'repro.py', 'render_report.py'):
         copyfile(name, root / name)
 
     def replay(*args, expected=0):
@@ -31,6 +31,20 @@ with TemporaryDirectory() as folder:
     subprocess.run([sys.executable, 'record.py', 'planner.json', '--demo'], cwd=root, check=True)
     assert json.loads((root / 'report/demo.json').read_text()) == json.loads((root / 'planner.json').read_text())
     replay('report/demo.json')
+    from test_import import example
+    recorded = json.loads((root / 'report/result.json').read_text())
+    template = json.loads((root / 'planner.json').read_text())
+    (root / 'flow.json').write_text(json.dumps(example(template)))
+    command = [sys.executable, 'import_flow.py', 'planner.json', 'flow.json']
+    subprocess.run(command, cwd=root, check=True)
+    imported = root / 'report/imported.json'
+    assert json.loads(imported.read_text()) == template
+    duplicate = subprocess.run(command, cwd=root, capture_output=True, text=True)
+    assert duplicate.returncode == 2 and 'Move report/imported.json' in duplicate.stderr
+    replay('report/imported.json')
+    assert json.loads((root / 'report/result.json').read_text()) == recorded
+    print('PASS: synthetic Recorder JSON matched automated planner replay')
+
     def snapshot():
         return {p.name: p.read_bytes() for p in (root / 'report').iterdir() if p.is_file()}
 
