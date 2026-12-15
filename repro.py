@@ -21,6 +21,25 @@ def run(browser, case, steps, repaired=False, direct=False, capture=None):
         for selector in steps:
             page.locator(selector).click(timeout=900)
         el=page.locator(case['target'])
+        if case.get('settle'):
+            # A fixture signals pending work even when the current frame fits.
+            el.wait_for(state='visible', timeout=1500)
+            handle = el.element_handle(timeout=500)
+            page.wait_for_function('''node => {
+                if (!node.isConnected || node.closest('[aria-busy="true"]')) {
+                    delete window.__rpSample;
+                    return false;
+                }
+                const box = node.getBoundingClientRect();
+                const key = JSON.stringify([box.x, box.y, box.width, box.height,
+                    document.documentElement.scrollWidth, node.innerText,
+                    [...document.querySelectorAll('[id][aria-pressed]')].map(
+                        el => [el.id, el.getAttribute('aria-pressed')])]);
+                const now = performance.now();
+                if (window.__rpSample?.key !== key)
+                    window.__rpSample = {key, since: now};
+                return now - window.__rpSample.since >= 100;
+            }''', arg=handle, timeout=1500, polling='raf')
         if not el.is_visible():
             return None
         result=el.evaluate("""node=>({

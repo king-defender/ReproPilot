@@ -101,3 +101,22 @@ with sync_playwright() as playwright:
         page.close()
     browser.close()
 print('PASS: report images and expanded layout at 320, 390 and 1280 CSS pixels')
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    for name in ('delivery.html', 'delivery.json', 'repro.py', 'render_report.py'):
+        copyfile(name, root / name)
+    replay('delivery.json')
+    result = json.loads((root / 'report/result.json').read_text())
+    assert result['reduced'] == ['#express']
+    assert result['broken']['overflow'] == 72
+    assert result['direct'] == result['repaired']
+    assert result['direct']['content'] == 'Tomorrow · $8'
+    regression = 'report/regression.json'
+    replay(regression, '--check', expected=10)
+    replay(regression, '--check', '--fixed')
+    case = json.loads((root / regression).read_text())
+    case['repair'] = '?unstable'
+    (root / 'unstable.json').write_text(json.dumps(case))
+    replay('unstable.json', '--check', '--fixed', expected=2)
+    print('PASS: delayed delivery quote, repaired replay and unstable fitting control')

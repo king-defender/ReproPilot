@@ -69,3 +69,14 @@ Open the bundled planner.html from disk with no query or hash. Set a desktop vie
 For shop.html use case.json and width 375. The importer accepts optional desktop viewport setup, one local fixture navigation and 1–50 primary button clicks with a unique supported CSS ID per step. It rejects unsupported actions, selector chains, frames and conflicting IDs. Move report/imported.json before another import.
 
 This extracts ordered button IDs only. Playback uses the bundled page, template width and 720 px height. It ignores timing, offsets, alternative non-ID selectors and page titles. It never visits a recorded URL. Use only synthetic recordings. The tests use constructed JSON and compare replay with automated browser clicks. A human DevTools export still needs validation.
+
+### Delayed delivery estimate
+
+Run `python repro.py delivery.json` to replace the current report with a
+synthetic checkout example at 360 CSS pixels. The quote loads asynchronously.
+With `"settle": true`, replay waits for visibility, then allows 1.5 seconds for
+100 ms of unchanged sampled geometry, text, pressed states and page width
+while the target and its ancestors are clear of aria-busy="true".
+Fixtures must mark pending updates promptly. Later changes can escape this
+window. The check is for the final state only. Run `python verify.py` to
+exercise a continuously resizing control that fits but must return exit 2.

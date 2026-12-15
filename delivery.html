@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery estimate</title>
+<style>
+body { margin: 16px; font: 16px system-ui; color: #183541; background: #f1f6f6 }
+button, output { padding: 14px; border-radius: 8px; border: 1px solid #acc; font: inherit }
+button[aria-pressed=true] { color: white; background: #12665b }
+output { display: block; margin-top: 20px; background: white; box-sizing: border-box }
+output.wide { width: 416px }
+</style>
+<h1>Delivery estimate</h1>
+<button id="standard">Standard</button>
+<button id="express">Express</button>
+<output id="quote"></output>
+<script>
+const quote = document.querySelector('#quote');
+let pending;
+function select(mode, direct = false) {
+  clearTimeout(pending);
+  for (const button of document.querySelectorAll('button'))
+    button.setAttribute('aria-pressed', String(button.id === mode));
+  quote.className = '';
+  quote.setAttribute('aria-busy', 'true');
+  quote.textContent = 'Checking delivery…';
+  pending = setTimeout(() => {
+    quote.textContent = mode === 'express' ? 'Tomorrow · $8' : 'Friday · Free';
+    if (!direct && mode === 'express' && location.search !== '?fixed')
+      quote.className = 'wide';
+    quote.setAttribute('aria-busy', 'false');
+    if (location.search === '?unstable') {
+      let flip = false;
+      function shift() {
+        flip = !flip;
+        quote.style.width = flip ? '250px' : '300px';
+        requestAnimationFrame(shift);
+      }
+      shift();
+    }
+  }, 200);
+}
+for (const button of document.querySelectorAll('button'))
+  button.onclick = () => select(button.id);
+select(location.hash === '#express' ? 'express' : 'standard', true);
+</script>
+</html>
