@@ -6,6 +6,8 @@ Compare direct entry with a sequence of clicks. ReproPilot removes one click at 
 | --- | --- | --- | --- |
 | Shop | 375 px | Offers | 125 / 0 px |
 | Planner | 390 px | Teams → Next week | 84 / 0 px |
+| Delivery | 360 px | Express | 72 / 0 px |
+| Reading shelf | 375 px | Saved | 75 / 0 px |
 
 ## Setup and replay
 
@@ -13,10 +15,17 @@ Use Python 3.12 in a fresh virtual environment. From this folder run the command
 
     python -m pip install -r requirements.txt
     python -m playwright install chromium
+    python repro.py tabs.json
+
+Open report/index.html. The Saved tab should keep one of four clicks. The shelf may scroll internally after the repair. The page itself should fit. Report generation replaces the previous comparison. A failed run can leave the previous report in place. Check the exit code first.
+
+For the full local checks run the following commands.
+
     python test.py
     python verify.py
+    python check_tabs.py
 
-The first script sweeps the dashboard. The second tests the shop, planner and delivery fixtures. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
+The first script sweeps the dashboard. The second tests shop, planner and delivery. The third rejects the wrong tab even when both tabs show identical books and overflow. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
 
     python repro.py planner.json
     python render_report.py
@@ -28,6 +37,9 @@ Open report/index.html after successful generation. The planner should retain Te
 For the shop substitute case.json for planner.json. Neither fixture demonstrates a production defect.
 
 ## Record a journey
+
+Recording and import accept case.json, planner.json and delivery.json. The tabs case supports direct JSON replay only. Use a desktop browser with a graphical display for manual recording. Keep exported paths, screenshots and captures private.
+
 From the project folder run `python record.py planner.json`. In the browser click Today, Teams, Next week, Today, Next week. Choose Finish recording. Then run these commands.
 
     python repro.py report/recorded.json
@@ -39,7 +51,7 @@ For an automated exercise run `python record.py planner.json --demo`. This saves
 
 ## What counts as the same state?
 
-New exports compare viewport width, target text and the aria-pressed values of elements with IDs. In the planner, Next week alone fits but leaves Teams closed. A fresh regression rejects that path with exit 2. Older exports compare only width and text. Regenerate them to include button states.
+New exports compare viewport width, target text and the aria-selected and aria-pressed values of elements with IDs. In the planner, Next week alone fits but leaves Teams closed. A fresh regression rejects that path with exit 2. Older exports check only the state fields they contain. Regenerate them to include button states.
 
 Unrelated toggles may prevent a match. Other state changes can go undetected. The check measures document overflow intersecting the target's right edge. It cannot establish causality or guarantee the shortest path. The supplied repair is fixture-specific.
 
@@ -75,7 +87,7 @@ This extracts ordered button IDs only. Playback uses the bundled page, template 
 Run `python repro.py delivery.json` to replace the current report with a
 synthetic checkout example at 360 CSS pixels. The quote loads asynchronously.
 With `"settle": true`, replay waits for visibility, then allows 1.5 seconds for
-100 ms of unchanged sampled geometry, text, pressed states and page width
+100 ms of unchanged sampled geometry, text, selected and pressed states and page width
 while the target and its ancestors are clear of aria-busy="true".
 Fixtures must mark pending updates promptly. Later changes can escape this
 window. The check is for the final state only. Run `python verify.py` to
@@ -86,3 +98,7 @@ exercise a continuously resizing control that fits but must return exit 2.
 Run `python record.py delivery.json`. Click Standard → Express → Standard → Express and finish recording. Run `python repro.py report/recorded.json`. For Chrome Recorder use delivery.html at 360 × 720 with desktop input, then run `python import_flow.py delivery.json ../flow.json` and `python repro.py report/imported.json`.
 
 Both paths preserve click order. Replay waits for the final quote and discards the original click timing. The automated comparison uses synthetic JSON. The busy control keeps the correct price and fitting layout while leaving aria-busy true. Its regression should exit 2.
+
+## Local preflight
+
+Run `python preflight.py` from the project root after installing dependencies. It uses a temporary directory, runs all four cases and verifies that the reduced shelf regression exits 10 before repair and 0 after repair. A mismatched exit stops the command. This local check leaves the existing report alone. The existing GitHub workflow runs a subset of these checks.
