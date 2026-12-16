@@ -1,0 +1,37 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PathPair · Layout lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ee;color:#172c29;font:16px/1.5 system-ui}main{max-width:1080px;margin:auto;padding:5vw 4vw}header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}b{font-size:22px;letter-spacing:-1px}small,label{font: bold 12px monospace;letter-spacing:1px}h1{font-size:clamp(36px,6vw,74px);line-height:1;letter-spacing:-.055em;margin:48px 0 14px}p{max-width:65ch}button{background:#164b42;color:white;border:0;border-radius:9px;padding:14px 19px;font:bold 15px system-ui;cursor:pointer}button:disabled{opacity:.5}nav{margin:32px 0 18px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:15px}article{background:white;padding:18px;border-radius:16px;min-width:0;overflow:auto}iframe{display:block;border:0;height:186px;margin:16px auto 0}output{display:block;font-weight:650}#summary{background:#163b35;color:white;border-radius:14px;padding:22px;margin-top:18px}#bar{height:14px;background:#75dfb5;border-radius:4px;margin:14px 0}input{accent-color:#164b42;vertical-align:middle}footer{margin-top:24px;color:#48625a}
+</style><main><header><b>◩ PathPair</b><small>LAYOUT LAB / 01</small></header>
+<h1>Same screen.<br>Different journeys.</h1><p>Does opening Offers directly give the same layout as switching from Overview? Compare both paths on a sample carousel.</p>
+<nav><label>WIDTH <input id=w type=range min=320 max=480 value=375> <span id=val></span></label><label><input type=checkbox id=fix> Remeasure on tab change</label><button id=run>Scan 161 widths</button></nav>
+<section><article><small>A / OPEN OFFERS</small><iframe title="Direct entry"></iframe><output></output></article><article><small>B / OVERVIEW → OFFERS</small><iframe title="Tab switch"></iframe><output></output></article></section>
+<div id=summary aria-live=polite><div id=msg>Run a scan to compare every width from 320 to 480 px.</div><div id=bar hidden></div><small>Green = both fit · Coral = overflow</small></div>
+<nav><button id=save disabled>Download scan JSON</button></nav>
+<footer>Offline experiment · Synthetic fixture · The hidden carousel falls back to 400 px when its parent measures zero. The repair measures again when the tab opens. Only page-level horizontal overflow is checked.</footer></main>
+<script>
+const $=id=>document.getElementById(id),frames=[...document.querySelectorAll('iframe')],outs=document.querySelectorAll('output')
+for(const f of frames){let d=f.contentDocument;d.open();d.write(`<!doctype html><style>*{box-sizing:border-box}body{margin:0;background:#edf1ed;padding:12px;font:14px system-ui}button{border:none;background:none;padding:8px;color:#164b42}button.active{border-bottom:2px solid}aside{display:flex;overflow:auto;gap:8px;margin-top:14px}strong{flex:0 0 180px;padding:24px 14px;background:#cce6da;border-radius:10px;font-size:20px}strong+strong{background:#ffe4b3}</style><button>Overview</button><button>Offers</button><div>Overview</div><section><aside><strong>Studio · ₹499</strong><strong>Pro · ₹899</strong><strong>Plus · ₹999</strong></aside></section>`);d.close()}
+let report
+function compare(width){
+return frames.map((f,i)=>{
+ f.width=width;let d=f.contentDocument,p=d.querySelector('section'),track=d.querySelector('aside'),tabs=d.querySelectorAll('button')
+ function show(on){p.hidden=!on;d.querySelector('div').hidden=on;tabs.forEach((t,j)=>t.className=j===+on?'active':'')}
+ function measure(){track.style.width=(p.clientWidth||400)+'px'}
+ show(i===0);measure();tabs[1].onclick=()=>{show(true);if($('fix').checked)measure()};if(i)tabs[1].click()
+ let excess=d.documentElement.scrollWidth-d.documentElement.clientWidth
+ outs[i].textContent=excess?excess+' px page overflow':'Fits viewport';outs[i].style.color=excess?'#af3423':'#156951'
+ return excess
+})}
+function preview(){let n=+$('w').value;$('val').textContent=n+' px';compare(n)}
+$('w').oninput=preview;$('fix').onchange=()=>{preview();$('save').disabled=true;$('bar').hidden=true;$('msg').textContent='Setting changed. Run the scan again.'}
+$('run').onclick=()=>{
+ let rows=[];for(let width=320;width<=480;width++){let [direct,switched]=compare(width);rows.push({width,direct,switched})}
+ report={paths:['Offers','Overview → Offers'],remeasure:$('fix').checked,rows}
+ let bad=rows.filter(r=>r.direct||r.switched)
+ $('msg').textContent=bad.length?bad.length+' of 161 widths overflow · '+bad[0].width+'–'+bad.at(-1).width+' px · Direct failures '+rows.filter(r=>r.direct).length:'Both paths fit at all 161 tested widths.'
+ $('bar').hidden=false;$('bar').style.background='linear-gradient(to right,'+rows.map((r,i)=>(r.direct||r.switched?'#ff927b':'#75dfb5')+' '+i/161*100+'% '+(i+1)/161*100+'%').join(',')+')'
+ $('save').disabled=false;preview()
+}
+$('save').onclick=()=>{let a=document.createElement('a');a.download='pathpair.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(report)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+preview()
+</script></html>
