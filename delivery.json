@@ -1,0 +1,9 @@
+{
+  "page": "delivery.html",
+  "direct": "#express",
+  "repair": "?fixed",
+  "width": 360,
+  "target": "#quote",
+  "settle": true,
+  "actions": ["#standard", "#express", "#standard", "#express"]
+}
