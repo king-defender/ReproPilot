@@ -145,3 +145,13 @@ with TemporaryDirectory() as folder:
         assert page.locator('#express').get_attribute('aria-pressed') == 'true'
         browser.close()
     print('PASS: fitting but permanently busy quote rejected')
+
+    # Keep shelf artifacts isolated from the user's shop report.
+    for name in ('tabs.html', 'tabs.json'):
+        copyfile(name, root / name)
+    subprocess.run([sys.executable, 'check_tabs.py'], check=True)
+    replay('tabs.json')
+    replay('report/regression.json', '--check', expected=10)
+    replay('report/regression.json', '--check', '--fixed')
+    subprocess.run([sys.executable, 'render_report.py'], cwd=root, check=True)
+    print('PASS shelf regression exits 10 then 0 and report rebuilds')

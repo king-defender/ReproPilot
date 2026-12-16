@@ -18,12 +18,8 @@ def main():
             if result.returncode != expected:
                 raise RuntimeError((args, result.returncode, expected))
             print('PASS', *args, 'exit', expected, flush=True)
-        for script in ('test.py', 'verify.py', 'check_tabs.py'):
+        for script in ('test.py', 'verify.py'):
             check(script)
-        check('repro.py','tabs.json')
-        check('repro.py','report/regression.json','--check',expected=10)
-        check('repro.py','report/regression.json','--check','--fixed')
-        check('render_report.py')
 
 if __name__ == '__main__':
     main()

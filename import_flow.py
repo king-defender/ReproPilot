@@ -34,9 +34,9 @@ def convert(flow, template):
     index = 0
     if steps and steps[0].get('type') == 'setViewport':
         view = steps[0]
-        if (view.get('width') != template['width'] or view.get('isMobile')
+        if (view.get('width') != template['width'] or view.get('height') != 720 or view.get('isMobile')
                 or view.get('hasTouch') or view.get('isLandscape')):
-            raise ValueError('use the fixture width and desktop input')
+            raise ValueError('use the fixture width, 720 px height and desktop input')
         index += 1
     if index >= len(steps) or steps[index].get('type') != 'navigate':
         raise ValueError('expected initial navigation to the local fixture')

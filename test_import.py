@@ -43,7 +43,7 @@ class ImportTests(unittest.TestCase):
                 convert(flow, self.case)
 
     def test_entry_guards(self):
-        for change in [dict(width=375), dict(hasTouch=True), dict(isMobile=True)]:
+        for change in [dict(width=375), dict(height=800), dict(height=None), dict(hasTouch=True), dict(isMobile=True)]:
             flow = example(self.case)
             flow['steps'][0].update(change)
             with self.assertRaises(ValueError):

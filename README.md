@@ -23,9 +23,8 @@ For the full local checks run the following commands.
 
     python test.py
     python verify.py
-    python check_tabs.py
 
-The first script sweeps the dashboard. The second tests shop, planner and delivery. The third rejects the wrong tab even when both tabs show identical books and overflow. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
+The first script sweeps the dashboard. The second tests all four fixtures and rejects the wrong tab even when both tabs show identical books and overflow. To inspect the planner separately, run the following commands in order. They replace files in report/. Save prior results separately.
 
     python repro.py planner.json
     python render_report.py
@@ -78,7 +77,7 @@ Open the bundled planner.html from disk with no query or hash. Set a desktop vie
     python import_flow.py planner.json ../flow.json
     python repro.py report/imported.json
 
-For shop.html use case.json and width 375. The importer accepts optional desktop viewport setup, one local fixture navigation and 1–50 primary button clicks with a unique supported CSS ID per step. It rejects unsupported actions, selector chains, frames and conflicting IDs. Move report/imported.json before another import.
+For shop.html use case.json and width 375. The importer accepts optional desktop viewport setup at the fixture width and 720 px height, one local fixture navigation and 1–50 primary button clicks with a unique supported CSS ID per step. It rejects unsupported actions, selector chains, frames and conflicting IDs. Move report/imported.json before another import.
 
 This extracts ordered button IDs only. Playback uses the bundled page, template width and 720 px height. It ignores timing, offsets, alternative non-ID selectors and page titles. It never visits a recorded URL. Use only synthetic recordings. The tests use constructed JSON and compare replay with automated browser clicks. A human DevTools export still needs validation.
 
@@ -101,4 +100,13 @@ Both paths preserve click order. Replay waits for the final quote and discards t
 
 ## Local preflight
 
-Run `python preflight.py` from the project root after installing dependencies. It uses a temporary directory, runs all four cases and verifies that the reduced shelf regression exits 10 before repair and 0 after repair. A mismatched exit stops the command. This local check leaves the existing report alone. The existing GitHub workflow runs a subset of these checks.
+Run `python preflight.py` from the project root after installing dependencies. It uses a temporary directory, runs all four cases and verifies that the reduced shelf regression exits 10 before repair and 0 after repair. A mismatched exit stops the command. This local check leaves the existing report alone. The GitHub workflow runs the same two scripts directly.
+
+## Candidate review
+
+This preview covers four trusted synthetic cases. A reduced path is a greedy result. Other sequences may be shorter. Matching text and tracked button or tab states cannot establish full application equivalence. If a command fails, save the previous report separately and rerun the original case before using any output.
+
+Two checks were deferred on 16 December 2026. Before final submission, revisit both and record the evidence or disclose the remaining gaps.
+
+- Import a genuine Chrome DevTools Recorder export from the planner at 390 × 720. Preserve the original privately, including failures. Confirm the correct week and sidebar, the two retained clicks and 84 → 0 px.
+- Review paired human trials of Recorder with ReproPilot versus Playwright on the same planner task. Alternate the starting tool, separate setup from elapsed time, and retain retries and failed attempts. Automated runtimes do not establish human time savings.
