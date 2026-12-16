@@ -1,0 +1,5 @@
+{
+  "page": "tabs.html", "width": 375, "target": "#shelf",
+  "direct": "#saved", "repair": "?fixed", "settle": true,
+  "actions": ["#recent", "#saved", "#recent", "#saved"]
+}
