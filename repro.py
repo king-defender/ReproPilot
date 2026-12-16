@@ -1,6 +1,8 @@
 """Local, click-only comparison for trusted offline HTML fixtures."""
 import json, os, sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from render_report import publish
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
 
 def comparable(row, expected):
@@ -46,35 +48,43 @@ def main():
             if not comparable(result, case):
                 sys.exit(2)
             sys.exit(10 if result['overflow'] else 0)
-        output=Path('report')
-        output.mkdir(exist_ok=True)
-        baseline=run(browser,case,[],direct=True,capture='report/direct.png')
-        if not baseline or baseline['overflow'] or baseline['width'] != case['width']:
-            sys.exit('Direct control invalid')
-        regression = dict(case, expected=baseline['content'], pressed=baseline['pressed'])
-        def matches(r):
-            return comparable(r, regression) and r['overflow'] > 0
-        if not matches(run(browser,case,steps)):
-            sys.exit('No comparable overflow reproduced')
-        attempts=0
-        while True:
-            for i in range(len(steps)):
-                trial=steps[:i]+steps[i+1:]
-                attempts+=1
-                if matches(run(browser,case,trial)):
-                    steps=trial
-                    break
-            else:
-                break
-        failed=run(browser,case,steps,capture='report/broken.png')
-        fixed=run(browser,case,steps,True,capture='report/fixed.png')
-        if not matches(failed) or fixed!=baseline:
-            sys.exit('Verification inconclusive')
-        result=dict(original=case['actions'],reduced=steps,trials=attempts,direct=baseline,broken=failed,repaired=fixed)
-        (output/'result.json').write_text(json.dumps(result,indent=2))
-        (output/'regression.json').write_text(json.dumps(dict(regression, actions=steps),indent=2))
+        folder = Path('report')
+        folder.mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=folder) as temp:
+            output = Path(temp)
+            result = reduce_case(browser, case, steps, output)
+            publish(output, folder)
         print(result)
         browser.close()
+
+
+def reduce_case(browser, case, steps, output):
+    baseline=run(browser,case,[],direct=True,capture=output/'direct.png')
+    if not baseline or baseline['overflow'] or baseline['width'] != case['width']:
+        sys.exit('Direct control invalid')
+    regression = dict(case, expected=baseline['content'], pressed=baseline['pressed'])
+    def matches(r):
+        return comparable(r, regression) and r['overflow'] > 0
+    if not matches(run(browser,case,steps)):
+        sys.exit('No comparable overflow reproduced')
+    attempts=0
+    while True:
+        for i in range(len(steps)):
+            trial=steps[:i]+steps[i+1:]
+            attempts+=1
+            if matches(run(browser,case,trial)):
+                steps=trial
+                break
+        else:
+            break
+    failed=run(browser,case,steps,capture=output/'broken.png')
+    fixed=run(browser,case,steps,True,capture=output/'fixed.png')
+    if not matches(failed) or fixed!=baseline:
+        sys.exit('Verification inconclusive')
+    result=dict(original=case['actions'],reduced=steps,trials=attempts,direct=baseline,broken=failed,repaired=fixed)
+    (output/'result.json').write_text(json.dumps(result,indent=2))
+    (output/'regression.json').write_text(json.dumps(dict(regression, actions=steps),indent=2))
+    return result
 
 if __name__=='__main__':
     main()
