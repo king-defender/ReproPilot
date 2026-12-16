@@ -101,3 +101,57 @@ with sync_playwright() as playwright:
         page.close()
     browser.close()
 print('PASS: report images and expanded layout at 320, 390 and 1280 CSS pixels')
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    for name in ('record.py', 'import_flow.py', 'delivery.html', 'delivery.json', 'repro.py', 'render_report.py'):
+        copyfile(name, root / name)
+    template = json.loads((root / 'delivery.json').read_text())
+    subprocess.run([sys.executable, 'record.py', 'delivery.json', '--demo'], cwd=root, check=True)
+    assert json.loads((root / 'report/demo.json').read_text()) == template
+    replay('report/demo.json')
+    result = json.loads((root / 'report/result.json').read_text())
+    (root / 'flow.json').write_text(json.dumps(example(template)))
+    subprocess.run([sys.executable, 'import_flow.py', 'delivery.json', 'flow.json'], cwd=root, check=True)
+    assert json.loads((root / 'report/imported.json').read_text()) == template
+    replay('report/imported.json')
+    assert json.loads((root / 'report/result.json').read_text()) == result
+    print('PASS: delivery recording and synthetic import produced identical results')
+    assert result['reduced'] == ['#express']
+    assert result['broken']['overflow'] == 72
+    assert result['direct'] == result['repaired']
+    assert result['direct']['content'] == 'Tomorrow · $8'
+    regression = 'report/regression.json'
+    replay(regression, '--check', expected=10)
+    replay(regression, '--check', '--fixed')
+    case = json.loads((root / regression).read_text())
+    case['repair'] = '?unstable'
+    (root / 'unstable.json').write_text(json.dumps(case))
+    replay('unstable.json', '--check', '--fixed', expected=2)
+    print('PASS: delayed delivery quote, repaired replay and unstable fitting control')
+    # Same text, pressed state and fitting width. Only the busy flag differs.
+    case['repair'] = '?busy'
+    (root / 'busy.json').write_text(json.dumps(case))
+    replay('busy.json', '--check', '--fixed', expected=2)
+    # Check the control independently after the quote text has arrived.
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('CHROME_BIN'))
+        page = browser.new_page(viewport={'width': 360, 'height': 720})
+        page.goto((root / 'delivery.html').as_uri() + '?busy')
+        page.click('#express')
+        page.get_by_text('Tomorrow · $8', exact=True).wait_for(timeout=3000)
+        assert page.locator('#quote').get_attribute('aria-busy') == 'true'
+        assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+        assert page.locator('#express').get_attribute('aria-pressed') == 'true'
+        browser.close()
+    print('PASS: fitting but permanently busy quote rejected')
+
+    # Keep shelf artifacts isolated from the user's shop report.
+    for name in ('tabs.html', 'tabs.json'):
+        copyfile(name, root / name)
+    subprocess.run([sys.executable, 'check_tabs.py'], check=True)
+    replay('tabs.json')
+    replay('report/regression.json', '--check', expected=10)
+    replay('report/regression.json', '--check', '--fixed')
+    subprocess.run([sys.executable, 'render_report.py'], cwd=root, check=True)
+    print('PASS shelf regression exits 10 then 0 and report rebuilds')
