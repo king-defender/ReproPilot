@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading shelf · Tab sizing control</title>
+<style>
+body{margin:20px;background:#f4f5ee;color:#193732;font:17px system-ui}
+button{padding:10px 18px;border:1px solid #28594d;border-radius:22px;font:inherit;background:white;color:inherit}
+[aria-selected=true]{background:#235747;color:white}
+section{overflow-x:auto;margin-top:24px;border-radius:14px}
+div{display:flex;gap:12px}
+article{flex:0 0 158px;background:#ffdda8;padding:18px;min-height:158px;font:bold 23px Georgia}
+article:nth-child(2){background:#b6e2d7}
+</style>
+<h1>Reading shelf</h1>
+<nav role="tablist" aria-label="Collection">
+<button role="tab" id="recent" aria-controls="shelf">Recent</button>
+<button role="tab" id="saved" aria-controls="shelf">Saved</button>
+</nav>
+<section id="shelf" role="tabpanel" tabindex="0">
+<div><article>Shorelines</article><article>Urban gardens</article><article>Night trains</article></div>
+</section>
+<script>
+const shelf=document.querySelector('#shelf'), tabs=document.querySelectorAll('[role=tab]');
+let timer;
+function select(id, click) {
+  clearTimeout(timer);
+  for (const tab of tabs) tab.setAttribute('aria-selected', String(tab.id===id));
+  shelf.setAttribute('aria-labelledby',id);
+  shelf.setAttribute('aria-busy','true');
+  timer=setTimeout(()=>{
+    // Simulate a carousel retaining its desktop width after a tab switch.
+    shelf.style.width=click && location.search!=='?fixed' ? '430px' : '100%';
+    shelf.setAttribute('aria-busy','false');
+  },140);
+}
+for (const tab of tabs) tab.onclick=()=>select(tab.id,true);
+select(location.hash==='#saved'?'saved':'recent',false);
+</script></html>

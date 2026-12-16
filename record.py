@@ -50,7 +50,7 @@ def record(browser, case, demo=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('template', choices=['case.json', 'planner.json'])
+    parser.add_argument('template', choices=['case.json', 'planner.json', 'delivery.json'])
     parser.add_argument('--demo', action='store_true', help='drive clicks with Playwright')
     args = parser.parse_args()
     case = json.loads(Path(args.template).read_text())

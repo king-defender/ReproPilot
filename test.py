@@ -1,6 +1,8 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import os,json
+import utils.transport
+import utils.session
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
     page=b.new_page()
