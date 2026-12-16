@@ -1,1 +1,9 @@
-report/\n*.bundle\n__pycache__/\n.venv/\n.env\n
+report/
+*.bundle
+__pycache__/
+.venv/
+.env
+
+/evidence/
+/RUN.md
+*.zip

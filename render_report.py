@@ -19,7 +19,7 @@ def render(data, case):
                               ('repaired', 'After repair', 'fixed')]:
         row = data[key]
         px = row['overflow']
-        if (row['width'] != width or row['content'] != case['expected']
+        if (row.get('pressed') != case.get('pressed') or row['width'] != width or row['content'] != case['expected']
                 or type(px) is not int or (px <= 0 if key == 'broken' else px != 0)):
             raise ValueError(f'Inconsistent control or measurement for {key}')
         cards.append(f"""<article class="{key}"><h2>{label}</h2>
@@ -30,6 +30,10 @@ def render(data, case):
     def path(steps):
         return ' → '.join(f'<code>{escape(s)}</code>' for s in steps) or 'No clicks'
 
+    state = 'Legacy export · button state unavailable'
+    if 'pressed' in case:
+        values = ', '.join(f'{key} = {value}' for key, value in case['pressed'])
+        state = 'aria-pressed on controls with IDs · ' + (values or 'none found')
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,13 +55,13 @@ aside,details{{margin:18px 0}}summary{{cursor:pointer}}
 <aside><b>Click count · {len(data["original"])} to {len(actions)}</b>
 <p>{path(actions)}</p>
 <details><summary>Original clicks and matched text</summary>
-<p>{path(data['original'])}</p>{escape(case['expected'])}</details></aside>
+<p>{path(data['original'])}</p><p>{escape(state)}</p>{escape(case['expected'])}</details></aside>
 <section>{''.join(cards)}</section>
 <h2>Replay from the project folder</h2>
 <p><code>python repro.py report/regression.json --check</code> expects exit 10.
 Append <code>--fixed</code> for exit 0. Exit 2 indicates an invalid comparison.</p>
 <p><a href="result.json">Measurements</a> · <a href="regression.json">Replay case</a></p>
-<p>Only viewport width and target text are matched. The fixture supplies the repair.
+<p>Matching uses width, target text and recorded button states when available. The fixture supplies the repair.
 These screenshots document one run at one width.</p></main></html>"""
 
 
