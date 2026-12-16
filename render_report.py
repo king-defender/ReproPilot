@@ -23,7 +23,8 @@ def render(data, case):
                               ('repaired', 'After repair', 'fixed')]:
         row = data[key]
         px = row['overflow']
-        if (row.get('pressed') != case.get('pressed') or row['width'] != width or row['content'] != case['expected']
+        if (row.get('selected') != case.get('selected')
+                or row.get('pressed') != case.get('pressed') or row['width'] != width or row['content'] != case['expected']
                 or type(px) is not int or (px <= 0 if key == 'broken' else px != 0)):
             raise ValueError(f'Inconsistent control or measurement for {key}')
         cards.append(f"""<article class="{key}"><h2>{label}</h2>
@@ -38,6 +39,9 @@ def render(data, case):
     if 'pressed' in case:
         values = ', '.join(f'{key} = {value}' for key, value in case['pressed'])
         state = 'aria-pressed on controls with IDs · ' + (values or 'none found')
+    if case.get('selected'):
+        state += ' · aria-selected · ' + ', '.join(
+            f'{key} = {value}' for key, value in case['selected'])
     return f"""<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
